@@ -11,6 +11,7 @@ define Device/cucc_vs010max
 	PAGESIZE := 2048
 	IMAGE_SIZE := 59392k
 	NAND_SIZE := 128m
-	DEVICE_PACKAGES := ath11k-firmware-ipq5018-qcn6122
+	DEVICE_PACKAGES := ath11k-firmware-ipq5018-qcn6122 \
+		ipq-wifi-cucc_vs010max
 endef
 TARGET_DEVICES += cucc_vs010max

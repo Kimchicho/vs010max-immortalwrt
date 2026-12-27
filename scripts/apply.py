@@ -1,29 +1,128 @@
 #!/usr/bin/env python3
-"""Apply VS010 MAX support to an ImmortalWrt source tree."""
-import os, sys, shutil
+"""Apply VS010 MAX (cucc_vs010max) support to an ImmortalWrt source tree.
+
+Steps:
+  1. install device tree + image recipe (ipq50xx.mk)
+  2. add ipq-wifi-cucc_vs010max board package (factory BDFs -> board-2.bin)
+  3. add ath11k caldata extraction for cucc,vs010max (ART offsets from stock fw)
+  4. add default LAN/WAN layout for cucc,vs010max
+"""
+import os
+import re
+import shutil
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else "src"
+
+
+def read(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def write(p, s):
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        f.write(s)
+
 
 def copy(src, dst):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copyfile(src, dst)
     print("wrote", dst)
 
-# 1. DTS
+
+# ---------------------------------------------------------------- 1. DTS + mk
 copy(os.path.join(ROOT, "files", "ipq5018-cucc-vs010max.dts"),
      os.path.join(SRC, "target/linux/qualcommax/dts/ipq5018-cucc-vs010max.dts"))
+copy(os.path.join(ROOT, "files", "board-cucc_vs010max.ipq5018"),
+     os.path.join(SRC, "package/firmware/ipq-wifi/board-cucc_vs010max.ipq5018"))
+copy(os.path.join(ROOT, "files", "board-cucc_vs010max.qcn6122"),
+     os.path.join(SRC, "package/firmware/ipq-wifi/board-cucc_vs010max.qcn6122"))
 
-# 2. image recipe
 mk = os.path.join(SRC, "target/linux/qualcommax/image/ipq50xx.mk")
-block = open(os.path.join(ROOT, "files", "ipq50xx-device.mk"), encoding="utf-8").read()
-txt = open(mk, encoding="utf-8").read()
+txt = read(mk)
+block = read(os.path.join(ROOT, "files", "ipq50xx-device.mk"))
 if "Device/cucc_vs010max" not in txt:
     if not txt.endswith("\n"):
         txt += "\n"
     txt += block
-    open(mk, "w", encoding="utf-8").write(txt)
+    write(mk, txt)
     print("appended device block to", mk)
 else:
     print("device block already present")
+
+# ------------------------------------------------------- 2. ipq-wifi Makefile
+wifimk = os.path.join(SRC, "package/firmware/ipq-wifi/Makefile")
+txt = read(wifimk)
+if "cucc_vs010max" not in txt:
+    # add to ALLWIFIBOARDS: insert right before ALLWIFIPACKAGES line
+    m = re.search(r"\nALLWIFIPACKAGES:=", txt)
+    assert m, "ALLWIFIPACKAGES marker not found"
+    head = txt[:m.start()].rstrip("\n")
+    if not head.endswith("\\"):
+        head += " \\"
+    head += "\n\tcucc_vs010max \\\n"
+    txt = head + txt[m.start():]
+
+    marker = "$(foreach PACKAGE,$(ALLWIFIPACKAGES),$(eval $(call BuildPackage,$(PACKAGE))))"
+    extra = (
+        "define Build/Prepare\n"
+        "\t$(call Build/Prepare/Default)\n"
+        "\t$(CP) $(TOPDIR)/package/firmware/ipq-wifi/board-cucc_vs010max.* $(PKG_BUILD_DIR)/\n"
+        "endef\n\n"
+        "$(eval $(call generate-ipq-wifi-package,cucc_vs010max,China Unicom VS010 MAX))\n\n"
+    )
+    assert marker in txt, "BuildPackage line not found"
+    txt = txt.replace(marker, extra + marker)
+    write(wifimk, txt)
+    print("patched", wifimk)
+else:
+    print("ipq-wifi Makefile already patched")
+
+# ---------------------------------------------------- 3. ath11k caldata script
+cal = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata")
+txt = read(cal)
+if "cucc,vs010max" not in txt:
+    entries = {
+        '"ath11k/IPQ5018/hw1.0/cal-ahb-c000000.wifi.bin")': '0x1000',
+        '"ath11k/QCN6122/hw1.0/cal-ahb-b00a040.wifi.bin")': '0x26800',
+    }
+    for hdr, off in entries.items():
+        pos = txt.find(hdr)
+        assert pos >= 0, "firmware header not found: " + hdr
+        anchor = '\tcase "$board" in\n'
+        p2 = txt.find(anchor, pos)
+        assert p2 >= 0, "board case not found after " + hdr
+        ins = p2 + len(anchor)
+        block = (
+            "\tcucc,vs010max)\n"
+            "\t\tcaldata_extract \"0:art\" %s 0x20000\n"
+            "\t\t;;\n" % off
+        )
+        txt = txt[:ins] + block + txt[ins:]
+    write(cal, txt)
+    print("patched", cal)
+else:
+    print("caldata script already patched")
+
+# ------------------------------------------------------------ 4. 02_network
+net = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network")
+txt = read(net)
+if "cucc,vs010max" not in txt:
+    anchor = "\tcase $board in\n"
+    pos = txt.find(anchor)
+    assert pos >= 0
+    ins = pos + len(anchor)
+    block = (
+        "\tcucc,vs010max)\n"
+        "\t\tucidef_set_interfaces_lan_wan \"lan1 lan2 lan3 eth0\" \"wan\"\n"
+        "\t\t;;\n"
+    )
+    txt = txt[:ins] + block + txt[ins:]
+    write(net, txt)
+    print("patched", net)
+else:
+    print("02_network already patched")
+
 print("OK")

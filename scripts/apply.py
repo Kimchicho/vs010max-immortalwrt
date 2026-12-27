@@ -125,4 +125,26 @@ if "cucc,vs010max" not in txt:
 else:
     print("02_network already patched")
 
+# ------------------------------------------------------------ 5. sysupgrade
+plat = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh")
+txt = read(plat)
+if "cucc,vs010max" not in txt:
+    anchor = "\tglinet,gl-b3000)\n"
+    pos = txt.find(anchor)
+    assert pos >= 0, "platform.sh anchor not found"
+    block = (
+        "\tcucc,vs010max)\n"
+        "\t\tCI_UBIPART=\"rootfs\"\n"
+        "\t\tremove_oem_ubi_volume ubi_rootfs\n"
+        "\t\tremove_oem_ubi_volume bt_fw\n"
+        "\t\tremove_oem_ubi_volume wifi_fw\n"
+        "\t\tnand_do_upgrade \"$1\"\n"
+        "\t\t;;\n"
+    )
+    txt = txt[:pos] + block + txt[pos:]
+    write(plat, txt)
+    print("patched", plat)
+else:
+    print("platform.sh already patched")
+
 print("OK")

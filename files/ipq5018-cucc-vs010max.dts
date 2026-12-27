@@ -338,12 +338,13 @@
 &q6v5_wcss {
 	status = "okay";
 
+	/* Stock fw boot-args: <0x2 0x4 0x2 0x12 0x0 0x0>  (PCIE1, UPD 2, reset GPIO 18) */
 	boot-args = <
-		/*       type:	*/	0x1	/* PCIE0	*/
-		/*     length:	*/	4
-		/*     UPD ID:	*/	2
-		/* reset GPIO:	*/	15
-		/*   reserved:	*/	0 0>;
+		/*  PCIe index:	*/	0x2	/* PCIE1	*/
+		/*      length:	*/	4
+		/*      UPD ID:	*/	2
+		/*  reset GPIO:	*/	18
+		/*    reserved:	*/	0 0>;
 };
 
 &wifi {

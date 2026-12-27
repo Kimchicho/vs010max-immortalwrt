@@ -4,6 +4,14 @@
 set -e
 
 REPO="/mnt/c/Users/sooyaaa/WorkBuddy/2026-12-27-18-08-47/build"
+# building as root: GNU tar/configure refuses unless this is set
+export FORCE_UNSAFE_CONFIGURE=1
+
+# ensure GNU make >= 4 (u-boot v2026.10 Makefile uses 'undefine'; make 3.81 fails)
+if /usr/bin/make --version 2>/dev/null | head -1 | grep -qE "GNU Make [45]\.|GNU Make [6-9]\."; then
+  export PATH="/usr/bin:$PATH"
+fi
+echo "make: $(command -v make) $(make --version | head -1)"
 
 # --- network check: try direct, then smaller MTU, then Windows host proxy on 10809 ---
 net_ok() { curl -sI -m 8 "$@" https://github.com >/dev/null 2>&1; }
@@ -50,8 +58,12 @@ echo "== apply =="
 python3 "$REPO/scripts/apply.py" "$SRC"
 
 echo "== feeds =="
-./scripts/feeds update -a
-./scripts/feeds install -a
+if [ -f feeds/packages.index ] && [ -d feeds/luci ] && [ -f .config ]; then
+  echo "feeds already present, skipping update"
+else
+  ./scripts/feeds update -a
+  ./scripts/feeds install -a
+fi
 
 echo "== config =="
 cat "$REPO/config.seed" > .config

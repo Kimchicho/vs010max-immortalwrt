@@ -152,7 +152,7 @@ else:
 # (same values as hzyitc's 911-ath11k-reduce-dma-buffer-to-save-memory.patch
 #  and the upstream "smaller DP rings on low-memory systems" series).
 patch_src = os.path.join(ROOT, "files", "ath11k-reduce-dma-buffer.patch")
-patch_dst = os.path.join(SRC, "package/kernel/mac80211/patches/ath11k/951-ath11k-reduce-dma-buffer-save-memory.patch")
+patch_dst = os.path.join(SRC, "package/kernel/mac80211/patches/ath11k/955-ath11k-reduce-dma-buffer-save-memory.patch")
 if not os.path.exists(patch_dst):
     copy(patch_src, patch_dst)
 else:

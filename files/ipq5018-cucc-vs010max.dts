@@ -232,19 +232,19 @@
 
 			ethernet-port@2 {
 				reg = <2>;
-				label = "wan";
+				label = "lan1";
 				phy-handle = <&qca8337_1>;
 			};
 
 			ethernet-port@3 {
 				reg = <3>;
-				label = "lan1";
+				label = "lan2";
 				phy-handle = <&qca8337_2>;
 			};
 
 			ethernet-port@4 {
 				reg = <4>;
-				label = "lan2";
+				label = "wan";
 				phy-handle = <&qca8337_3>;
 			};
 

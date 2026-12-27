@@ -1,0 +1,90 @@
+name: build-ipq50xx-vs010max
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential binutils bzip2 curl file flex gawk gettext git \
+            libncurses-dev libssl-dev libelf-dev python3 python3-pip rsync unzip zlib1g-dev \
+            gcc-multilib g++-multilib lib32gcc-s1 lib32stdc++6 libc6-dev-i386 \
+            autoconf automake libtool pkg-config patch diffutils cpio xz-utils zstd lzma lzop lz4 \
+            time subversion device-tree-compiler ccache genisoimage libgmp3-dev libmpc-dev \
+            libmpfr-dev libltdl-dev libpython3-dev swig perl
+
+      - name: Clone ImmortalWrt
+        run: |
+          git clone --depth 1 https://github.com/immortalwrt/immortalwrt.git src
+
+      - name: Apply VS010MAX support
+        run: python3 scripts/apply.py src
+
+      - name: Update feeds
+        run: |
+          cd src
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure
+        run: |
+          cd src
+          cat ../config.seed > .config
+          make defconfig
+          echo "===== selected ====="
+          grep -E "cucc_vs010max|INITRAMFS" .config || true
+          grep -q "CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_cucc_vs010max=y" .config || { echo "device not selected"; exit 1; }
+
+      - name: Build
+        run: |
+          cd src
+          set +e
+          make -j$(nproc) V=w > build.log 2>&1
+          rc=$?
+          echo "make exit code: $rc"
+          echo "----- error lines -----"
+          grep -nE "rror|FAILED|No rule|undefined" build.log | tail -n 40
+          echo "----- tail -----"
+          tail -n 40 build.log
+          exit $rc
+
+      - name: Show result
+        if: always()
+        run: |
+          ls -lh src/bin/targets/qualcommax/ipq50xx/ || true
+          df -h /
+
+      - name: Upload artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipq50xx-vs010max
+          path: src/bin/targets/qualcommax/ipq50xx/*
+          retention-days: 90
+
+      - name: Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: build-${{ github.run_number }}
+          body: ImmortalWrt ipq50xx VS010MAX build ${{ github.run_number }}
+          files: src/bin/targets/qualcommax/ipq50xx/*

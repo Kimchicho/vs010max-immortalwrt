@@ -4,6 +4,8 @@
 set -e
 
 REPO="/mnt/c/Users/sooyaaa/WorkBuddy/2026-12-27-18-08-47/build"
+# drop Windows PATH entries inherited via WSL interop (relative entries break find -execdir)
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 # building as root: GNU tar/configure refuses unless this is set
 export FORCE_UNSAFE_CONFIGURE=1
 
@@ -53,6 +55,9 @@ if [ ! -f "$SRC/Makefile" ]; then
   fi
 fi
 cd "$SRC"
+
+# no git metadata in extracted tarball -> REVISION would be "...~unknown", which apk rejects
+[ -f "$SRC/version" ] || echo "r0-b84931d" > "$SRC/version"
 
 echo "== apply =="
 python3 "$REPO/scripts/apply.py" "$SRC"

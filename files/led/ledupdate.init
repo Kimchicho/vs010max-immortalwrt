@@ -1,0 +1,7 @@
+#!/bin/sh /etc/rc.common
+# Set the initial status LED (green if WAN is already up, red otherwise).
+START=99
+
+boot() {
+	/usr/bin/ledupdate
+}

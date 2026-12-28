@@ -1,0 +1,4 @@
+#!/bin/sh
+# install as /etc/uci-defaults/99-ledupdate: enable the status-LED init script
+ln -sf ../init.d/ledupdate /etc/rc.d/S99ledupdate
+exit 0

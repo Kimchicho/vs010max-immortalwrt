@@ -1,0 +1,52 @@
+#!/bin/sh
+# Vendor-style LED control (original: /usr/bin/ledcus on China Unicom VS010 MAX).
+# One bi-color panel LED is driven by two gpio-leds:
+#   "power" -> green (GPIO23)   "wifi/mesh" -> red (GPIO28)
+# Both are active-low, so "on" is delivered with the timer trigger at
+# delay_on=1000/delay_off=0, "off" with 0/1000 and "blink" with 200/200.
+
+if [ $# -ne 2 ];then
+	echo "usage: ledcus [power/mesh] [status]"
+	echo "               power: 0:off, 1:on, 2:blink"
+	echo "               mesh : 0:off, 1:on, 2:blink"
+	echo
+	exit
+fi
+
+set_gpio_pwr() {
+	if [ $1 -eq 2 ]; then
+		echo timer > /sys/class/leds/green:power/trigger
+		echo 200 > /sys/class/leds/green:power/delay_on
+		echo 200 > /sys/class/leds/green:power/delay_off
+	elif [ $1 -eq 0 ]; then
+		echo timer > /sys/class/leds/green:power/trigger
+		echo 1000 > /sys/class/leds/green:power/delay_on
+		echo 0 > /sys/class/leds/green:power/delay_off
+	elif [ $1 -eq 1 ]; then
+		echo timer > /sys/class/leds/green:power/trigger
+		echo 0 > /sys/class/leds/green:power/delay_on
+		echo 1000 > /sys/class/leds/green:power/delay_off
+	fi
+}
+
+set_gpio_wifi() {
+	if [ $1 -eq 2 ]; then
+		echo timer > /sys/class/leds/green:wlan/trigger
+		echo 200 > /sys/class/leds/green:wlan/delay_on
+		echo 200 > /sys/class/leds/green:wlan/delay_off
+	elif [ $1 -eq 0 ]; then
+		echo timer > /sys/class/leds/green:wlan/trigger
+		echo 1000 > /sys/class/leds/green:wlan/delay_on
+		echo 0 > /sys/class/leds/green:wlan/delay_off
+	elif [ $1 -eq 1 ]; then
+		echo timer > /sys/class/leds/green:wlan/trigger
+		echo 0 > /sys/class/leds/green:wlan/delay_on
+		echo 1000 > /sys/class/leds/green:wlan/delay_off
+	fi
+}
+
+if [ "$1" == "power" ]; then
+	set_gpio_pwr $2
+elif [ "$1" == "mesh" -o "$1" == "wifi" ]; then
+	set_gpio_wifi $2
+fi

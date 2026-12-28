@@ -1,0 +1,8 @@
+#!/bin/sh
+# Re-evaluate the status LED whenever an interface goes up/down/changes.
+case "$ACTION" in
+	ifup|ifdown|ifupdate)
+		/usr/bin/ledupdate
+		;;
+esac
+exit 0

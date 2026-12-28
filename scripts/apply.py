@@ -147,28 +147,28 @@ if "cucc,vs010max" not in txt:
 else:
     print("platform.sh already patched")
 
-# ------------------------------------------------------------ 6. 01_leds
-# Single bi-color LED on GPIO23/GPIO28: GPIO23 low + GPIO28 high = steady
-# green (GPIO28 high + GPIO23 high lights red, both low is off). Only the
-# "power" LED is configured here so the panel stays green once booted.
-# config_generate only runs with an empty board-base.json (first boot), so
-# 01_leds must carry the entry for fresh installs.
-leds = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/01_leds")
-txt = read(leds)
-if "cucc,vs010max" not in txt:
-    anchor = "avm,fritzbox-4050)\n"
-    pos = txt.find(anchor)
-    assert pos >= 0, "01_leds anchor not found"
-    block = (
-        "cucc,vs010max)\n"
-        "\tucidef_set_led_default \"power\" \"POWER\" \"green:power\" \"1\"\n"
-        "\t;;\n"
-    )
-    txt = txt[:pos] + block + txt[pos:]
-    write(leds, txt)
-    print("patched", leds)
-else:
-    print("01_leds already patched")
+# ------------------------------------------------- 6. vendor-style status LED
+# Stock firmware drives the single bi-color panel LED through two gpio-leds
+# (led-blink-pwr / led-blink-mesh) from userspace shell scripts:
+#   ledcus    - sets timer trigger on/off/blink (power = green, wifi/mesh = red)
+#   ledupdate - WAN up -> green steady, WAN down -> red steady
+# We reuse the same scripts adapted to our LED names (green:power/green:wlan),
+# keep no static `config led` in /etc/config/system (so /etc/init.d/led is a
+# no-op, like stock), and trigger ledupdate from netifd hotplug + S99ledupdate.
+bfiles = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files")
+led_targets = [
+    ("ledcus", "usr/bin/ledcus", 0o755),
+    ("ledupdate", "usr/bin/ledupdate", 0o755),
+    ("90-ledupdate", "etc/hotplug.d/iface/90-ledupdate", 0o755),
+    ("ledupdate.init", "etc/init.d/ledupdate", 0o755),
+    ("99-ledupdate", "etc/uci-defaults/99-ledupdate", 0o755),
+]
+for name, rel, mode in led_targets:
+    dst = os.path.join(bfiles, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(os.path.join(ROOT, "files", "led", name), dst)
+    os.chmod(dst, mode)
+    print("wrote", dst)
 
 # ------------------------------------------- 7. ath11k low-memory ring sizes
 # 256MB RAM (IPQ5018 + QCN6122) OOMs with default DP rings; shrink them

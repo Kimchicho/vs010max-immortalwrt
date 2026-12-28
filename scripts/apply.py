@@ -148,7 +148,9 @@ else:
     print("platform.sh already patched")
 
 # ------------------------------------------------------------ 6. 01_leds
-# power LED (GPIO23) on, WLAN LED (GPIO28) follows 2.4G activity.
+# Single bi-color LED on GPIO23/GPIO28: GPIO23 low + GPIO28 high = steady
+# green (GPIO28 high + GPIO23 high lights red, both low is off). Only the
+# "power" LED is configured here so the panel stays green once booted.
 # config_generate only runs with an empty board-base.json (first boot), so
 # 01_leds must carry the entry for fresh installs.
 leds = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/01_leds")
@@ -160,7 +162,6 @@ if "cucc,vs010max" not in txt:
     block = (
         "cucc,vs010max)\n"
         "\tucidef_set_led_default \"power\" \"POWER\" \"green:power\" \"1\"\n"
-        "\tucidef_set_led_netdev \"wlan\" \"WLAN\" \"green:wlan\" \"phy0-ap0\" \"link tx rx\"\n"
         "\t;;\n"
     )
     txt = txt[:pos] + block + txt[pos:]

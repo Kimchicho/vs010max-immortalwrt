@@ -147,7 +147,29 @@ if "cucc,vs010max" not in txt:
 else:
     print("platform.sh already patched")
 
-# ------------------------------------------- 6. ath11k low-memory ring sizes
+# ------------------------------------------------------------ 6. 01_leds
+# power LED (GPIO23) on, WLAN LED (GPIO28) follows 2.4G activity.
+# config_generate only runs with an empty board-base.json (first boot), so
+# 01_leds must carry the entry for fresh installs.
+leds = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/01_leds")
+txt = read(leds)
+if "cucc,vs010max" not in txt:
+    anchor = "avm,fritzbox-4050)\n"
+    pos = txt.find(anchor)
+    assert pos >= 0, "01_leds anchor not found"
+    block = (
+        "cucc,vs010max)\n"
+        "\tucidef_set_led_default \"power\" \"POWER\" \"green:power\" \"1\"\n"
+        "\tucidef_set_led_netdev \"wlan\" \"WLAN\" \"green:wlan\" \"phy0-ap0\" \"link tx rx\"\n"
+        "\t;;\n"
+    )
+    txt = txt[:pos] + block + txt[pos:]
+    write(leds, txt)
+    print("patched", leds)
+else:
+    print("01_leds already patched")
+
+# ------------------------------------------- 7. ath11k low-memory ring sizes
 # 256MB RAM (IPQ5018 + QCN6122) OOMs with default DP rings; shrink them
 # (same values as hzyitc's 911-ath11k-reduce-dma-buffer-to-save-memory.patch
 #  and the upstream "smaller DP rings on low-memory systems" series).

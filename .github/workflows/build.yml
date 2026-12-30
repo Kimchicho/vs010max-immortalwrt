@@ -99,4 +99,6 @@ jobs:
             Base: ImmortalWrt master snapshot + VS010 MAX port, ath11k DP ring
             reduction for 256MB RAM, vendor-style status LED logic (WAN down=red,
             WAN up=green), silkscreen-aligned port names (LAN1/LAN2/LAN3/WAN).
+            Port map (front panel, left to right): LAN3=lan3 (SoC GE PHY),
+            LAN2=lan2 (qca8k phy3), LAN1=lan1 (qca8k phy2), WAN=wan (qca8k phy1).
           files: src/bin/targets/qualcommax/ipq50xx/*

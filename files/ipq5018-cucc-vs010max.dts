@@ -195,7 +195,7 @@
 	pinctrl-names = "default";
 	reset-gpios = <&tlmm 39 GPIO_ACTIVE_LOW>;
 
-	// QCA8337 Phy1 -> silkscreen LAN2 (jack #2 from the left)
+	// QCA8337 Phy1 -> silkscreen WAN (jack #4, outermost)
 	qca8337_1: ethernet-phy@1 {
 		reg = <1>;
 	};
@@ -205,7 +205,7 @@
 		reg = <2>;
 	};
 
-	// QCA8337 Phy3 -> silkscreen WAN (jack #4, outermost)
+	// QCA8337 Phy3 -> silkscreen LAN2 (jack #2 from the left)
 	qca8337_3: ethernet-phy@3 {
 		reg = <3>;
 	};
@@ -225,7 +225,7 @@
 
 			ethernet-port@2 {
 				reg = <2>;
-				label = "lan2";
+				label = "wan";
 				phy-handle = <&qca8337_1>;
 			};
 
@@ -237,7 +237,7 @@
 
 			ethernet-port@4 {
 				reg = <4>;
-				label = "wan";
+				label = "lan2";
 				phy-handle = <&qca8337_3>;
 			};
 

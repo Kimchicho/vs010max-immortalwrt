@@ -19,6 +19,6 @@ ImmortalWrt (qualcommax/ipq50xx) port for China Unicom VS010 MAX
 - Console: `ttyMSM0` (GPIO20/21), 115200
 - LEDs: single bi-color panel LED driven by GPIO23 (power/green) and GPIO28 (wlan/red), active low
 - Buttons: reset GPIO27, WPS GPIO38
-- Ports (silkscreen order, left to right): LAN3 = `lan3` (SoC internal PHY, formerly eth0), LAN2 = `lan2`, LAN1 = `lan1`, WAN = `wan`
+- Ports (silkscreen order, left to right): LAN3 = `lan3` (SoC internal PHY, formerly eth0), LAN2 = `lan2` (qca8k phy3), LAN1 = `lan1` (qca8k phy2), WAN = `wan` (qca8k phy1)
 - `rootfs` / `rootfs_1` A/B layout; stock firmware stays in `rootfs_1`
 - Sysupgrade: `cucc,vs010max` case sets `CI_UBIPART=rootfs`, drops OEM volumes, `nand_do_upgrade`

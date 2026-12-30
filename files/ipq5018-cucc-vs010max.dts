@@ -156,7 +156,8 @@
 	assigned-clock-rates = <UNIPHY_REFCLK_25MHZ>;
 };
 
-// MAC0 -> GE Phy (one of the RJ45 ports)
+// MAC0 -> IPQ5018 internal GE PHY -> silkscreen LAN3 (leftmost jack,
+// also the U-Boot TFTP port). 02_network renames eth0 to lan3 at preinit.
 &gmac0 {
 	status = "okay";
 
@@ -194,25 +195,23 @@
 	pinctrl-names = "default";
 	reset-gpios = <&tlmm 39 GPIO_ACTIVE_LOW>;
 
-	qca8337_0: ethernet-phy@0 {
-		reg = <0>;
-	};
-
+	// QCA8337 Phy1 -> silkscreen LAN2 (jack #2 from the left)
 	qca8337_1: ethernet-phy@1 {
 		reg = <1>;
 	};
 
+	// QCA8337 Phy2 -> silkscreen LAN1 (jack #3)
 	qca8337_2: ethernet-phy@2 {
 		reg = <2>;
 	};
 
+	// QCA8337 Phy3 -> silkscreen WAN (jack #4, outermost)
 	qca8337_3: ethernet-phy@3 {
 		reg = <3>;
 	};
 
-	qca8337_4: ethernet-phy@4 {
-		reg = <4>;
-	};
+	// QCA8337 Phy0 (port1) and Phy4 have no RJ45 jack on this board and are
+	// intentionally left unconnected in the device tree.
 
 	switch1: ethernet-switch@17 {
 		compatible = "qca,qca8337";
@@ -224,21 +223,15 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 
-			ethernet-port@1 {
-				reg = <1>;
-				label = "lan3";
-				phy-handle = <&qca8337_0>;
-			};
-
 			ethernet-port@2 {
 				reg = <2>;
-				label = "lan1";
+				label = "lan2";
 				phy-handle = <&qca8337_1>;
 			};
 
 			ethernet-port@3 {
 				reg = <3>;
-				label = "lan2";
+				label = "lan1";
 				phy-handle = <&qca8337_2>;
 			};
 

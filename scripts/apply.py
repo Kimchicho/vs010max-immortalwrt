@@ -109,21 +109,33 @@ else:
 # ------------------------------------------------------------ 4. 02_network
 net = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network")
 txt = read(net)
-if "cucc,vs010max" not in txt:
+new_block = (
+    "\tcucc,vs010max)\n"
+    "\t\t# eth0 is the SoC internal GE PHY wired to the leftmost jack\n"
+    "\t\t# (silkscreen LAN3); rename it so all netdev names match the case.\n"
+    "\t\tucidef_set_network_device_path \"lan3\" \"platform/soc@0/39c00000.ethernet\"\n"
+    "\t\tucidef_set_interfaces_lan_wan \"lan1 lan2 lan3\" \"wan\"\n"
+    "\t\t;;\n"
+)
+old_block = (
+    "\tcucc,vs010max)\n"
+    "\t\tucidef_set_interfaces_lan_wan \"lan1 lan2 lan3 eth0\" \"wan\"\n"
+    "\t\t;;\n"
+)
+if old_block in txt:
+    txt = txt.replace(old_block, new_block)
+    write(net, txt)
+    print("updated", net)
+elif "cucc,vs010max" not in txt:
     anchor = "\tcase $board in\n"
     pos = txt.find(anchor)
     assert pos >= 0
     ins = pos + len(anchor)
-    block = (
-        "\tcucc,vs010max)\n"
-        "\t\tucidef_set_interfaces_lan_wan \"lan1 lan2 lan3 eth0\" \"wan\"\n"
-        "\t\t;;\n"
-    )
-    txt = txt[:ins] + block + txt[ins:]
+    txt = txt[:ins] + new_block + txt[ins:]
     write(net, txt)
     print("patched", net)
 else:
-    print("02_network already patched")
+    print("02_network already patched (new layout)")
 
 # ------------------------------------------------------------ 5. sysupgrade
 plat = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh")
@@ -146,6 +158,16 @@ if "cucc,vs010max" not in txt:
     print("patched", plat)
 else:
     print("platform.sh already patched")
+
+# ------------------------------------------- 5b. V1.0 port-name migration
+# Existing installs have 'eth0' + phantom 'lan3' in /etc/config/network.
+# Fix that up on first boot after sysupgrade (fresh installs are a no-op).
+mig_src = os.path.join(ROOT, "files", "98-vs010max-ports")
+mig_dst = os.path.join(SRC, "target/linux/qualcommax/ipq50xx/base-files/etc/uci-defaults/98-vs010max-ports")
+os.makedirs(os.path.dirname(mig_dst), exist_ok=True)
+shutil.copyfile(mig_src, mig_dst)
+os.chmod(mig_dst, 0o755)
+print("wrote", mig_dst)
 
 # ------------------------------------------------- 6. vendor-style status LED
 # Stock firmware drives the single bi-color panel LED through two gpio-leds

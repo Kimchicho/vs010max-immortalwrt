@@ -1,0 +1,18 @@
+#!/bin/sh
+# V1.0 port naming migration (silkscreen order):
+#   LAN1 = lan1, LAN2 = lan2, LAN3 = lan3 (SoC GE port, formerly eth0), WAN = wan
+# Older configs listed eth0 as a bridge member and a phantom lan3 (unused
+# switch port). Drop the stale eth0 entry and make sure lan3 is present.
+i=0
+while uci -q get "network.@device[$i]" >/dev/null 2>&1; do
+	if [ "$(uci -q get "network.@device[$i].name")" = "br-lan" ]; then
+		uci -q del_list "network.@device[$i].ports=eth0"
+		case " $(uci -q get "network.@device[$i].ports") " in
+		*" lan3 "*) ;;
+		*) uci -q add_list "network.@device[$i].ports=lan3" ;;
+		esac
+	fi
+	i=$((i + 1))
+done
+uci -q commit network
+exit 0

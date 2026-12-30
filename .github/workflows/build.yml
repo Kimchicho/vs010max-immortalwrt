@@ -2,6 +2,8 @@ name: build-ipq50xx-vs010max
 
 on:
   push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -84,7 +86,17 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: build-${{ github.run_number }}
-          body: ImmortalWrt ipq50xx VS010MAX build ${{ github.run_number }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          body: |
+            ImmortalWrt (qualcommax/ipq50xx) for China Unicom VS010 MAX
+            (IPQ5018 + QCN6122, W25N01GW 128MB NAND).
+
+            - sysupgrade: immortalwrt-qualcommax-ipq50xx-cucc_vs010max-squashfs-sysupgrade.bin
+            - factory (ubiformat): ...-squashfs-factory.ubi
+            - initramfs (TFTP/U-Boot): ...-initramfs-uImage.itb
+
+            Base: ImmortalWrt master snapshot + VS010 MAX port, ath11k DP ring
+            reduction for 256MB RAM, vendor-style status LED logic (WAN down=red,
+            WAN up=green), silkscreen-aligned port names (LAN1/LAN2/LAN3/WAN).
           files: src/bin/targets/qualcommax/ipq50xx/*
